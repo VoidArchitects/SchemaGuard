@@ -1,0 +1,273 @@
+# SchemaGuard
+**Know what changed. Know what broke. Protect your data.**
+
+**Product type:** Database Migration Integrity Analyzer  
+**Initial database:** PostgreSQL  
+**Primary language:** Java 25
+
+---
+
+## 1. Product vision
+
+SchemaGuard is a database migration intelligence platform that inspects database states before and after migrations, identifies unexpected structural and data changes, evaluates potential risks, and generates evidence-based reports.
+
+Its primary purpose is to help developers understand whether a database migration behaved as expected and whether it introduced potential integrity problems.
+
+SchemaGuard is an analysis and protection tool. It does not initially execute, modify, repair, or roll back migrations.
+
+## 2. Problems it solves
+
+Database migrations can introduce problems such as:
+
+- Accidental column or table deletion.
+- Unexpected record deletion or modification.
+- Data type changes that cause precision loss.
+- Broken foreign-key relationships.
+- Missing indexes or constraints.
+- Unexpected changes in database structure.
+- Data inconsistencies that ordinary schema comparisons cannot detect.
+
+SchemaGuard aims to identify these problems and provide developers with enough evidence to investigate them.
+
+## 3. Core product capabilities
+
+### A. Database connection management
+- Connect to supported databases.
+- Manage multiple database connections.
+- Support read-only inspection credentials.
+- Store connection configurations securely.
+
+### B. Schema intelligence
+Inspect and compare:
+- Tables and columns.
+- Data types and nullability.
+- Primary and foreign keys.
+- Unique constraints.
+- Indexes.
+- Views and sequences.
+- Other supported database objects.
+
+### C. Data integrity analysis
+- Detect added records.
+- Detect deleted records.
+- Detect modified records.
+- Identify changes at the field level.
+- Compare record counts and useful aggregates.
+- Detect potential data loss and integrity violations.
+- Process large datasets in batches.
+
+### D. Risk analysis engine
+
+Classify detected changes according to their potential impact.
+
+Examples:
+
+| Change | Potential risk |
+|---|---|
+| Adding a nullable column | Low |
+| Removing a column | Data loss |
+| DECIMAL to INTEGER | Precision loss |
+| Removing a foreign key | Referential integrity |
+| Unexpected record deletion | Data integrity |
+
+Risk assessments must be explainable and supported by evidence.
+
+### E. Change attribution
+
+SchemaGuard should distinguish:
+- Migration-attributed changes.
+- Application-attributed changes.
+- Unattributed changes.
+
+It must not guess the cause of a change.
+
+When sufficient evidence is unavailable, the change is classified as Unattributed.
+
+### F. Finding acknowledgement
+
+Developers can acknowledge individual findings.
+
+Each acknowledgement should preserve:
+- Finding identity.
+- Original risk assessment.
+- Developer's explanation.
+- Acknowledgement timestamp.
+- Relevant audit history.
+
+Acknowledging a finding must not delete it or automatically acknowledge future findings involving the same database object.
+
+### G. Snapshot management
+
+Every inspection can produce a historical snapshot.
+
+Each snapshot tracks:
+- Creation timestamp.
+- Database connection.
+- Schema metadata.
+- Relevant data comparison information.
+- Last-accessed timestamp.
+- Archival status.
+
+Default retention policy:
+- 10 active snapshots per database connection.
+- Archive the least recently accessed eligible snapshot when the limit is reached.
+- Automatically archive and notify the developer.
+- Allow configurable policies and snapshot restoration.
+- Preserve historical evidence.
+- Never archive snapshots currently being used in an operation or explicitly protected by the developer.
+
+Archival must not mean deletion.
+
+### H. Reporting
+
+Generate reports containing:
+- Before-and-after comparisons.
+- Detected changes.
+- Risk assessments.
+- Supporting evidence.
+- Acknowledgements.
+- Historical information.
+
+Future formats: HTML, JSON and PDF.
+
+### I. CI/CD integration
+
+Eventually, SchemaGuard should integrate with deployment pipelines.
+
+Developers can configure policies that warn or block a deployment when certain risk conditions are detected.
+
+SchemaGuard must not independently take control of database migrations.
+
+---
+
+## 4. Architecture
+
+The final architecture should separate database-specific operations from the core analysis engine.
+
+**Major components:**
+
+1. Database Adapter Layer
+2. Snapshot Manager
+3. Schema Comparison Engine
+4. Data Comparison Engine
+5. Risk Analysis Engine
+6. Change Attribution Component
+7. Finding and Acknowledgement Manager
+8. Report Generator
+9. REST API
+10. Dashboard
+
+### Architectural principle
+
+The core analysis engine should not depend directly on PostgreSQL-specific implementation details.
+
+A database adapter interface will allow future database support without rewriting the entire analysis engine.
+
+PostgreSQL is the first adapter.
+
+Future possibilities:
+- MySQL
+- Microsoft SQL Server
+- Other supported relational databases
+
+We will avoid unnecessary abstraction until an actual second adapter is needed.
+
+---
+
+## 5. Technology stack
+
+| Area | Technology |
+|---|---|
+| Language | Java 25 |
+| Backend | Spring Boot |
+| Build | Maven |
+| Database | PostgreSQL |
+| Database access | JDBC / PostgreSQL JDBC Driver |
+| API | REST |
+| Frontend | React + TypeScript |
+| Database migrations | Flyway, if useful for SchemaGuard's own database |
+| Testing | JUnit 5 |
+| Version control | Git + GitHub |
+
+The initial implementation will prioritize the backend and comparison engine. The dashboard will follow once the core functionality is reliable.
+
+---
+
+## 6. Release roadmap
+
+### V1: Core SchemaGuard
+- PostgreSQL connection.
+- Baseline snapshot capture.
+- Post-migration snapshot capture.
+- Schema comparison.
+- Detection of structural changes.
+- Basic data comparison.
+- Initial risk classification.
+- Comparison reports.
+- Read-only inspection.
+
+### V2: Data Integrity Intelligence
+- Advanced record-level comparison.
+- Batch processing improvements.
+- Field-level change detection.
+- Referential integrity analysis.
+- Better handling of large datasets.
+- Change attribution improvements.
+
+### V3: Historical Intelligence
+- Snapshot history.
+- Snapshot archival and restoration.
+- LRU-based retention policy.
+- Finding acknowledgements.
+- Audit history.
+- Historical comparison.
+
+### V4: Developer Platform
+- React dashboard.
+- Multiple database connections.
+- Configurable risk policies.
+- HTML, JSON and PDF reports.
+- CI/CD integration.
+- Deployment warnings and configurable blocking policies.
+
+### V5: Multi-Database Platform
+- MySQL adapter.
+- SQL Server adapter.
+- Vendor-specific metadata handling.
+- Cross-database compatibility testing.
+
+These are capability milestones, not fixed deadlines. Features may be reordered when dependencies require it.
+
+---
+
+## 7. Engineering principles
+
+SchemaGuard will follow these principles:
+
+1. **Evidence over assumptions:** Never claim something without supporting evidence.
+2. **Read-only first:** Never modify the inspected database.
+3. **Separation of concerns:** Keep database adapters independent of core analysis.
+4. **Scalability:** Avoid loading entire datasets into application memory.
+5. **Auditability:** Preserve findings and acknowledgement history.
+6. **Data privacy:** Avoid unnecessarily storing or exposing sensitive database records.
+7. **Explicit uncertainty:** Use Unattributed when causation cannot be established.
+8. **Developer control:** Risk policies and acknowledgements belong to the developer.
+
+---
+
+## 8. Definition of success
+
+SchemaGuard should eventually allow a developer to:
+
+1. Connect a PostgreSQL database.
+2. Capture its baseline state.
+3. Run a migration independently.
+4. Capture the resulting state.
+5. Compare both states.
+6. Identify structural and data changes.
+7. Understand potential risks and supporting evidence.
+8. Acknowledge intentional changes.
+9. Preserve historical results.
+10. Generate a useful migration integrity report.
+
+**The ultimate goal:** Make database migrations more observable, understandable, and trustworthy.
