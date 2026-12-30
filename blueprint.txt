@@ -1,8 +1,8 @@
 # SchemaGuard
 **Know what changed. Know what broke. Protect your data.**
 
-**Product type:** Database Migration Integrity Analyzer  
-**Initial database:** PostgreSQL  
+**Product type:** Database Migration Integrity Analyzer
+**Initial database:** PostgreSQL
 **Primary language:** Java 25
 
 ---
